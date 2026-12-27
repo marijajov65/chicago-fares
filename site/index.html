@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chicago Fares</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ee;color:#123839;font:16px system-ui}main{max-width:960px;margin:auto;padding:32px 5%}header,nav,article,section{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{font-weight:750;letter-spacing:2px;font-size:13px}header span{font-size:22px}section{background:#103f40;color:white;border-radius:22px;padding:34px;margin:26px 0;position:relative;overflow:hidden}h1{font:normal clamp(36px,6vw,64px)/1 Georgia;margin:10px 0 18px;letter-spacing:-2px}section div{position:relative;z-index:1}svg{width:32%;position:absolute;right:0;bottom:0}small,p{font-size:14px;line-height:1.55}p{color:#456263}button,a{display:inline-block;padding:11px 15px;border-radius:30px;border:1px solid #c5d0ca;background:transparent;color:inherit;font:600 14px system-ui;cursor:pointer;text-decoration:none}button[aria-pressed=true],a{background:#104945;color:white}a:hover,button:hover{background:#d7edb1;color:#123839}article{padding:20px 4px;border-bottom:1px solid #ccd5ce}strong{font-size:22px;display:block}article div:first-child{min-width:160px}article small{display:block;color:#476463}article div:last-child{text-align:right;margin-left:auto}b{margin-right:10px}nav{margin-top:24px}input{width:84px;font:inherit;padding:8px;border:1px solid #bbc8bd;border-radius:8px}label{font-size:14px}@media(max-width:700px){svg{opacity:.22;width:55%}section{padding:24px}article{gap:8px}article div:first-child{min-width:130px}article div:nth-child(2){order:3;width:100%}a{padding:10px}b{display:block}}
+</style>
+<main><header><div><span>✈</span> CHICAGO FARES</div> ORD + MDW</header>
+<section><div><small>ROUND TRIPS &nbsp; / &nbsp; ECONOMY</small><h1>Where to next?</h1><small id="stamp"></small></div>
+<svg viewBox="0 0 300 210" aria-hidden="true"><circle cx="175" cy="135" r="87" fill="#ffb379"/><path fill="#78b7a6" d="M0 210Q80 112 185 164T320 115V210"/><path fill="#23716c" d="M0 210Q130 122 300 198V210"/><path d="M10 145Q108 100 150 40T247 45" fill="none" stroke="white" stroke-width="2" stroke-dasharray="5 7"/></svg></section>
+<nav><div><button>All</button> <button>Sun</button> <button>Europe</button></div><label>Max USD <input id="cap" type="number" min="1" placeholder="Any"></label></nav>
+<p id="note"></p><div id="list" aria-live="polite"></div>
+<p>Sun routes are a shortlist of destinations. Weather varies. Check times, bags and the final price with the airline.</p></main>
+<script src="data.js"></script><script>
+const {today,checked,rows}=window.board
+const el=id=>document.getElementById(id)
+let filter='All'
+const stale=checked&&Date.now()-Date.parse(checked)>36*3600000
+el('stamp').textContent=checked?'Scan · '+new Date(checked).toLocaleString('en-US',{timeZone:'America/Chicago'})+' CT':'Manual searches · '+today
+const fmt=d=>new Date(d+'T12:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})
+function draw(){
+ document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===filter))
+ const cap=Number(el('cap').value)
+ el('note').textContent=stale?'Scan expired. Open a fresh search for current fares.':checked?'Round-trip estimates in USD. A budget hides routes without a checked price.':'Daily scans are off. Open a route to see current prices on Google Flights.'
+ el('cap').disabled=!checked||!!stale
+ const list=el('list');list.replaceChildren()
+ for(const r of rows.slice().sort((a,b)=>(a.price??Infinity)-(b.price??Infinity))){
+ if(filter!=='All'&&filter!==r.group||cap>0&&!el('cap').disabled&&!(r.price<=cap))continue
+ const card=document.createElement('article')
+ card.innerHTML='<div><strong></strong><small></small></div><div><small></small><small></small></div><div><b></b><a target="_blank" rel="noopener noreferrer">Check fare ↗</a></div>'
+ const show=r.price&&!stale
+ const fields=[r.city,fmt(r.start)+' – '+fmt(r.end),show?r.out:'ORD / MDW → '+r.airports.replaceAll(',',' / '),show?r.back:stale?'Expired':r.status,show?'$'+r.price:'']
+ card.querySelectorAll('strong,small,b').forEach((n,i)=>n.textContent=fields[i])
+ card.querySelector('a').href='https://www.google.com/travel/flights?curr=USD&q='+encodeURIComponent('Round trip flights from '+(r.from||'Chicago')+' to '+(r.to||r.airports.split(',')[0])+' on '+r.start+' through '+r.end)
+ list.append(card)
+ }
+ if(!list.children.length)list.textContent='No checked fares within budget. Clear the limit to see all routes.'
+}
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>{filter=b.textContent;draw()})
+el('cap').oninput=draw;draw()
+</script></html>
